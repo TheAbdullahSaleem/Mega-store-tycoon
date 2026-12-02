@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#f5efe2" />
+  <title>Mega Store Tycoon</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>" />
+  <link rel="stylesheet" href="./src/ui/style.css" />
+  <!-- Lets the browser resolve "three" directly (VS Code Live Server / any static server, no build needed). -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./lib/three/three.module.js",
+        "three/addons/": "./lib/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas" tabindex="0"></canvas>
+    <div id="ui-root"></div>
+    <div id="loading-screen">
+      <div class="loading-logo"><div class="logo-text">Mega Store<br /><b>Tycoon</b></div></div>
+      <div class="loading-bar"><div id="loading-fill"></div></div>
+      <div id="loading-text">Loading...</div>
+    </div>
+  </div>
+  <script>
+    // Watchdog: if the game never starts, show why instead of an endless loading screen.
+    (function () {
+      var shown = false;
+      function show(msg) {
+        if (shown) return;
+        var t = document.getElementById('loading-text');
+        if (!t || window.__gameBooted) return;
+        shown = true;
+        t.style.color = '#ff8b8b';
+        t.style.maxWidth = '80vw';
+        t.style.textAlign = 'center';
+        t.innerHTML = msg;
+      }
+      if (location.protocol === 'file:') {
+        show('Please open this game through a web server (e.g. VS Code "Live Server" or <code>npm run dev</code>), not by double-clicking index.html.');
+      }
+      window.addEventListener('error', function (e) {
+        if (!window.__gameBooted) show('Failed to start: ' + (e.message || 'script error') + (e.filename ? '<br><small>' + e.filename + '</small>' : ''));
+      }, true);
+      setTimeout(function () {
+        show('The game is taking too long to start. Press F12 → Console to see the error, then reload.');
+      }, 20000);
+    })();
+  </script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
