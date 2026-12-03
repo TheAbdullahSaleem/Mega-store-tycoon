@@ -124,8 +124,12 @@ export class Game {
       if (this.started) this.save();
     });
     this.sdk.onMute = (m) => {
-      this.audio.setMuted(m);
+      this.audio.setMuted(m || !!this.platformMuted);
       if (m) this.setPaused(true);
+    };
+    this.sdk.onPlatformMute = (m) => {
+      this.platformMuted = m;
+      this.audio.setMuted(m || this.sdk.adPlaying);
     };
   }
 

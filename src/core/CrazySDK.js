@@ -3,6 +3,13 @@
 // every call is a no-op when the SDK is missing, and rewarded features hide themselves.
 const SDK_URL = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
 
+// CrazyGames launch stage.
+//  'basic' - Basic Launch: CrazyGames disables ads, so every ad button and ad break is turned off.
+//            The SDK is still used for loading/gameplay events, cloud saves and platform mute.
+//  'full'  - Full Launch: midgame + rewarded ads are enabled. Switch to this (and run
+//            `npm run publish`) once CrazyGames moves the game to Full Launch.
+export const LAUNCH_MODE = 'basic';
+
 function loadScript(src, timeoutMs) {
   return new Promise((resolve, reject) => {
     const s = document.createElement('script');
@@ -31,16 +38,24 @@ export const CrazySDK = {
   async init() {
     const params = new URLSearchParams(location.search);
     if (params.has('nosdk')) return;
-    // Only talk to the CrazyGames SDK when actually hosted on CrazyGames (or explicitly requested with ?sdk).
+    // Skip the network round-trip during local development (Live Server, vite) unless asked for with ?sdk.
     const host = location.hostname;
-    const onCG = /crazygames\./i.test(host) || /crazygames\./i.test(document.referrer || '');
-    if (!onCG && !params.has('sdk')) return;
+    const local = location.protocol === 'file:' || host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '' || /^192\.168\./.test(host);
+    if (local && !params.has('sdk')) return;
     try {
       if (!window.CrazyGames) await loadScript(SDK_URL, 5000);
       if (!window.CrazyGames || !window.CrazyGames.SDK) return;
       await window.CrazyGames.SDK.init();
       this.sdk = window.CrazyGames.SDK;
       this.environment = this.sdk.environment || 'disabled';
+      // Respect the platform's mute toggle.
+      try {
+        const apply = () => this.onPlatformMute && this.onPlatformMute(!!(this.sdk.game.settings && this.sdk.game.settings.muteAudio));
+        if (this.sdk.game.addSettingsChangeListener) this.sdk.game.addSettingsChangeListener(apply);
+        setTimeout(apply, 0);
+      } catch {
+        /* older SDK */
+      }
     } catch (err) {
       console.info('[CrazySDK] not available:', err.message);
       this.sdk = null;
@@ -48,7 +63,17 @@ export const CrazySDK = {
     }
   },
 
+  // CrazyGames cloud save (synced for logged-in players, local for guests).
+  get data() {
+    try {
+      return this.environment === 'crazygames' && this.sdk && this.sdk.data ? this.sdk.data : null;
+    } catch {
+      return null;
+    }
+  },
+
   get adsAvailable() {
+    if (LAUNCH_MODE !== 'full') return false;
     return !!this.sdk && (this.environment === 'crazygames' || this.environment === 'local');
   },
 

@@ -40,15 +40,19 @@ npm run build && npm test
 The test plays the game in headless Chrome. It runs the core loop (order → carry → stock → open → scan → pay), the day cycle and day report, staff automation, all 6 expansions, the elevator, mall leasing, save/load, prestige, recovery from a corrupted save, and mobile touch controls. It fails if any runtime error occurs. Screenshots go to `tests/screenshots/`.
 
 ### Publishing on CrazyGames
-1. `npm run build`
-2. Zip the **contents** of `dist/` so that `index.html` sits at the root of the zip.
-3. Upload it as an HTML5 game. Asset paths are relative (`base: './'`), so it works from any folder.
+Run `npm run publish`. It creates the `publish/` folder with everything for submission:
+- the upload zip (`index.html` at its root)
+- cover art at 1920×1080, 800×1200 and 800×800, rendered from the real game
+- gameplay screenshots
+- `SUBMISSION.md` with ready-to-paste form text and a requirements checklist
 
 The CrazyGames **SDK v3** loads at runtime (`src/core/CrazySDK.js`) and is wired into:
 - `loadingStart` / `loadingStop`, `gameplayStart` / `gameplayStop`
 - `happytime` on level-ups, expansions and achievements
 - **midgame** ads between days (every second day)
 - **rewarded** ads for a 2× income boost, a bonus at the end of the day, and doubled offline earnings
+
+**Launch mode:** `LAUNCH_MODE` in `src/core/CrazySDK.js` is set to `'basic'` for CrazyGames Basic Launch. CrazyGames shows no ads at that stage, so every ad call and rewarded button is switched off. Set it to `'full'` once the game is moved to Full Launch.
 
 When the SDK isn't available (local file, offline, other portals, or `?nosdk` in the URL), everything ad-related hides itself and the game stays fully playable. Arrow keys, Space and Tab don't scroll the page, and the right-click menu is disabled on the canvas.
 

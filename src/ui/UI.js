@@ -444,6 +444,7 @@ export class UI {
     const g = this.game;
     if (this.topModal()?.isPause) return;
     g.setPaused(true);
+    g.sdk.gameplayStop();
     const m = this.openModal(`<h2>Paused</h2>
       <div class="kicker">${esc(g.stageName())} · day ${g.state.day} · ${fmtMoney(g.state.money)}</div>
       <div class="btn-col">
@@ -453,7 +454,10 @@ export class UI {
         <button class="btn block" data-act="save">${icon('save')} Save now</button>
         <button class="btn block" data-act="menu">${icon('home')} Main menu</button>
       </div>`, {
-      onClose: () => g.setPaused(false),
+      onClose: () => {
+        g.setPaused(false);
+        if (g.started) g.sdk.gameplayStart();
+      },
       actions: {
         resume: () => this.closeModal(m),
         help: () => this.showHelp(),
@@ -590,7 +594,7 @@ export class UI {
         return `<div class="card ${locked ? 'locked' : ''}">
           <div class="c-head"><div class="c-thumb">${this.thumbImg(this.thumbs.fixture(t), d.name)}</div><div><div class="c-name">${d.name}</div><div class="c-sub">${esc(d.desc)}</div></div></div>
           <div class="c-body">${cats.length ? 'For: ' + esc(cats.join(', ')) : '<span class="info">None of your departments use this yet.</span>'}</div>
-          <div class="c-foot">${locked ? `<span class="stamp-sm">${icon('lock')} Level ${d.level}</span>` : `<button class="btn sm go" data-act="build" data-t="${t}" ${g.economy.canAfford(cost) ? '' : 'disabled'}>Build · ${fmtMoney(cost)}</button>`}</div>
+          <div class="c-foot">${locked ? `<span class="stamp-sm">${icon('lock')} Level ${d.level}</span>` : `<button class="btn sm go" data-act="build" data-t="${t}" ${g.economy.canAfford(cost) ? '' : 'disabled'}>Build<span class="cost">${fmtMoney(cost)}</span></button>`}</div>
         </div>`;
       }).join('');
       return `<h2>Build here</h2><div class="kicker">${slot.floor === 0 ? 'ground floor' : 'second floor'} · you have ${fmtMoney(g.state.money)}</div><div class="grid">${cards}</div>`;
@@ -617,13 +621,13 @@ export class UI {
         return `<div class="pp-head">${mono(t)}<div><h2>${esc(t.name)}</h2><div class="kicker">unit ${idx + 1} · level ${lease.level} of ${MALL_MAX_LEVEL}</div></div></div>
           <p>Pays <b class="pos">${fmtMoney(g.economy.mallRentPerMin(lease))} a minute</b>, even while you're away (half rate, up to 2 hours).</p>
           <p>Every leased unit pulls in about 4% more shoppers downstairs.</p>
-          <div class="btn-col">${maxed ? '<span class="stamp-sm ok">Fully renovated</span>' : `<button class="btn tag block" data-act="up" ${g.economy.canAfford(cost) ? '' : 'disabled'}>Renovate (+45% rent) · ${fmtMoney(cost)}</button>`}</div>`;
+          <div class="btn-col">${maxed ? '<span class="stamp-sm ok">Fully renovated</span>' : `<button class="btn tag block" data-act="up" ${g.economy.canAfford(cost) ? '' : 'disabled'}>Renovate (+45% rent)<span class="cost">${fmtMoney(cost)}</span></button>`}</div>`;
       }
       const free = g.mall.freeTenants();
       return `<h2>Lease unit ${idx + 1}</h2><div class="kicker">pick a tenant</div>
         <div class="grid">${free.map((t) => `<div class="card">
           <div class="c-head">${mono(t)}<div><div class="c-name">${esc(t.name)}</div><div class="c-sub">${fmtMoney(t.rent * 4)} a minute</div></div></div>
-          <div class="c-foot"><button class="btn sm go" data-act="lease" data-t="${t.id}" ${g.economy.canAfford(t.cost) ? '' : 'disabled'}>Lease · ${fmtMoney(t.cost)}</button></div></div>`).join('')}</div>`;
+          <div class="c-foot"><button class="btn sm go" data-act="lease" data-t="${t.id}" ${g.economy.canAfford(t.cost) ? '' : 'disabled'}>Lease<span class="cost">${fmtMoney(t.cost)}</span></button></div></div>`).join('')}</div>`;
     };
     const m = this.openModal(render(), {
       actions: {

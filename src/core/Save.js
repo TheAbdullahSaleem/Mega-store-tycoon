@@ -16,16 +16,59 @@ function ls() {
   }
 }
 
-const store = ls();
+const local = ls();
+import { CrazySDK } from './CrazySDK.js';
+
+// Storage backends in priority order: CrazyGames cloud data (when hosted there), then localStorage.
+function backends() {
+  const out = [];
+  const d = CrazySDK.data;
+  if (d) out.push(d);
+  if (local) out.push(local);
+  return out;
+}
+function getItem(k) {
+  for (const b of backends()) {
+    try {
+      const v = b.getItem(k);
+      if (v) return v;
+    } catch {
+      /* try next */
+    }
+  }
+  return null;
+}
+function setItem(k, v) {
+  let ok = false;
+  for (const b of backends()) {
+    try {
+      b.setItem(k, v);
+      ok = true;
+    } catch {
+      /* try next */
+    }
+  }
+  return ok;
+}
+function removeItem(k) {
+  for (const b of backends()) {
+    try {
+      b.removeItem(k);
+    } catch {
+      /* ignore */
+    }
+  }
+}
 
 export const Save = {
-  available: !!store,
+  get available() {
+    return backends().length > 0;
+  },
 
   load() {
-    if (!store) return null;
     for (const k of [KEY, BACKUP]) {
       try {
-        const raw = store.getItem(k);
+        const raw = getItem(k);
         if (!raw) continue;
         const data = JSON.parse(raw);
         if (data && typeof data === 'object' && data.version) return data;
@@ -37,13 +80,11 @@ export const Save = {
   },
 
   save(state) {
-    if (!store) return false;
     try {
       const json = JSON.stringify(state);
-      const prev = store.getItem(KEY);
-      if (prev) store.setItem(BACKUP, prev);
-      store.setItem(KEY, json);
-      return true;
+      const prev = getItem(KEY);
+      if (prev) setItem(BACKUP, prev);
+      return setItem(KEY, json);
     } catch (err) {
       console.warn('[Save] failed', err);
       return false;
@@ -51,39 +92,23 @@ export const Save = {
   },
 
   hasSave() {
-    if (!store) return false;
-    try {
-      return !!store.getItem(KEY);
-    } catch {
-      return false;
-    }
+    return !!getItem(KEY);
   },
 
   clear() {
-    if (!store) return;
-    try {
-      store.removeItem(KEY);
-      store.removeItem(BACKUP);
-    } catch {
-      /* ignore */
-    }
+    removeItem(KEY);
+    removeItem(BACKUP);
   },
 
   loadSettings() {
-    if (!store) return null;
     try {
-      return JSON.parse(store.getItem(SETTINGS) || 'null');
+      return JSON.parse(getItem(SETTINGS) || 'null');
     } catch {
       return null;
     }
   },
 
   saveSettings(s) {
-    if (!store) return;
-    try {
-      store.setItem(SETTINGS, JSON.stringify(s));
-    } catch {
-      /* ignore */
-    }
+    setItem(SETTINGS, JSON.stringify(s));
   },
 };

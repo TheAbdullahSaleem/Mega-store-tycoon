@@ -177,7 +177,7 @@ export class Tablet {
           <div class="c-sub">box of ${qty} · ${fmtMoney(p.cost)} each · sells ~${fmtMoney(eco.market(p.id))}</div></div></div>
         ${hot ? `<span class="stamp-sm hot" style="position:absolute;top:8px;right:8px">Trending</span>` : ''}
         ${unlocked ? `<div class="c-body">On shelves <b>${shelf}</b> · in boxes <b>${boxes}</b>${p.fresh ? ' · <span class="info">spoils</span>' : ''}${hasFixture ? '' : `<br><span class="stamp-sm warn">needs a ${FIXTURES[p.fixture].name.toLowerCase()}</span>`}</div>
-        <div class="c-foot"><button class="btn sm go" data-act="order" data-p="${p.id}" data-n="1" ${eco.canAfford(cost) ? '' : 'disabled'}>Order · ${fmtMoney(cost)}</button>
+        <div class="c-foot"><button class="btn sm go" data-act="order" data-p="${p.id}" data-n="1" ${eco.canAfford(cost) ? '' : 'disabled'}>Order<span class="cost">${fmtMoney(cost)}</span></button>
           <button class="btn sm" data-act="order" data-p="${p.id}" data-n="5" ${eco.canAfford(cost * 5) ? '' : 'disabled'}>×5</button></div>`
           : `<div class="c-foot"><span class="stamp-sm">${icon('lock')} ${needFloor ? 'Needs 2nd floor' : `Level ${p.level}`}</span></div>`}
       </div>`;
@@ -236,7 +236,7 @@ export class Tablet {
         <div class="c-sub">${FIXTURES[c.fixture].name} · ${c.floor === 0 ? 'ground floor' : 'second floor'}${c.fresh ? ' · perishable' : ''}</div></div></div>
         <div class="c-body">${c.products.slice(0, 4).map((p) => esc(p.name)).join(', ')} and more.<br>${owned ? `<b>${unlockedN} of 10</b> products unlocked; the rest come with levels.` : `Sells for ${fmtMoney(c.price[0])} to ${fmtMoney(c.price[1])}.`}</div>
         <div class="c-foot">${owned ? `<span class="stamp-sm ok">${icon('check')} Licensed</span>` : needFloor ? `<span class="stamp-sm">${icon('lock')} Needs Department Store</span>` : !can ? `<span class="stamp-sm">${icon('lock')} Level ${c.level}</span>`
-          : `<button class="btn sm go" data-act="license" data-c="${c.id}" ${g.economy.canAfford(c.license) ? '' : 'disabled'}>License · ${fmtMoney(c.license)}</button>`}</div></div>`;
+          : `<button class="btn sm go" data-act="license" data-c="${c.id}" ${g.economy.canAfford(c.license) ? '' : 'disabled'}>License<span class="cost">${fmtMoney(c.license)}</span></button>`}</div></div>`;
     }).join('');
     return `<p class="info" style="margin-top:0">A license lets you order that department's products. You still need the right fixture to put them on. Licensed: <b>${Object.keys(s.licenses).length} of ${CATEGORIES.length}</b>.</p><div class="grid">${cards}</div>`;
   }
@@ -263,12 +263,12 @@ export class Tablet {
       exp = `<div class="card feature">
         <div class="c-head"><div class="c-thumb">${icon('store')}</div><div><div class="c-name">Grow into a ${esc(next.name)}</div><div class="c-sub">right now: ${esc(cur.name)}</div></div></div>
         <div class="c-body">${feats.map((f) => '· ' + esc(f)).join('<br>')}</div>
-        <div class="c-foot">${lvlOk ? `<button class="btn tag" data-act="expand" ${eco.canAfford(next.cost) ? '' : 'disabled'}>Expand · ${fmtMoney(next.cost)}</button>` : `<span class="stamp-sm">${icon('lock')} Level ${next.level}</span> <span class="price">${fmtMoney(next.cost)}</span>`}</div></div>`;
+        <div class="c-foot">${lvlOk ? `<button class="btn tag" data-act="expand" ${eco.canAfford(next.cost) ? '' : 'disabled'}>Expand<span class="cost">${fmtMoney(next.cost)}</span></button>` : `<span class="stamp-sm">${icon('lock')} Level ${next.level}</span> <span class="price">${fmtMoney(next.cost)}</span>`}</div></div>`;
     } else exp = `<div class="card owned"><div class="c-head"><div class="c-thumb">${icon('star')}</div><div><div class="c-name">It's a Mega Mall</div><div class="c-sub">Nothing left to build. A franchise starts the climb again with perks.</div></div></div></div>`;
     const maxCo = Math.min(maxCheckouts(s.stage), 5);
     const co = `<div class="card"><div class="c-head"><div class="c-thumb">${icon('cart')}</div><div><div class="c-name">Checkouts</div><div class="c-sub">${s.checkouts} of ${maxCo} fit in this building</div></div></div>
       <div class="c-body">More tills mean shorter lines. Each needs a cashier, or you.</div>
-      <div class="c-foot">${eco.canBuyCheckout() ? `<button class="btn go sm" data-act="checkout" ${eco.canAfford(eco.checkoutCost()) ? '' : 'disabled'}>Add a till · ${fmtMoney(eco.checkoutCost())}</button>` : '<span class="stamp-sm">Expand to fit more</span>'}</div></div>`;
+      <div class="c-foot">${eco.canBuyCheckout() ? `<button class="btn go sm" data-act="checkout" ${eco.canAfford(eco.checkoutCost()) ? '' : 'disabled'}>Add a till<span class="cost">${fmtMoney(eco.checkoutCost())}</span></button>` : '<span class="stamp-sm">Expand to fit more</span>'}</div></div>`;
     const fx = FIXTURE_ORDER.map((t) => {
       const d = FIXTURES[t];
       const n = s.fixtures.filter((f) => f.type === t).length;
@@ -301,7 +301,7 @@ export class Tablet {
       const cost = eco.hireCost(r);
       return `<div class="card ${locked ? 'locked' : ''}"><div class="c-head"><div class="c-thumb">${this.thumb(th.staff(r), R.name)}</div><div><div class="c-name">${R.name}</div><div class="c-sub">${n} of ${lim} · ${fmtMoney(R.wage)} a day</div></div></div>
         <div class="c-body">${esc(R.desc)}</div>
-        <div class="c-foot">${locked ? `<span class="stamp-sm">${icon('lock')} Level ${R.level}</span>` : n >= lim ? `<span class="stamp-sm">${r === 'cashier' ? 'Build another till first' : 'No room for more'}</span>` : `<button class="btn sm go" data-act="hire" data-r="${r}" ${eco.canAfford(cost) ? '' : 'disabled'}>Hire · ${fmtMoney(cost)}</button>`}</div></div>`;
+        <div class="c-foot">${locked ? `<span class="stamp-sm">${icon('lock')} Level ${R.level}</span>` : n >= lim ? `<span class="stamp-sm">${r === 'cashier' ? 'Build another till first' : 'No room for more'}</span>` : `<button class="btn sm go" data-act="hire" data-r="${r}" ${eco.canAfford(cost) ? '' : 'disabled'}>Hire<span class="cost">${fmtMoney(cost)}</span></button>`}</div></div>`;
     }).join('');
     const team = s.staff.map((st) => {
       const R = STAFF_ROLES[st.role];
@@ -310,7 +310,7 @@ export class Tablet {
       const ticks = Array.from({ length: STAFF_MAX_LEVEL }, (_, i) => `<i class="${i < st.level ? 'on' : ''}"></i>`).join('');
       return `<div class="card"><div class="c-head"><div class="c-thumb">${this.thumb(th.staff(st.role), R.name)}</div><div><div class="c-name">${esc(st.name)}</div><div class="c-sub">${R.name}${st.role === 'cashier' && st.assign !== null ? `, till ${st.assign + 1}` : ''} · ${fmtMoney(eco.wage(st))}/day</div></div></div>
         <div class="ticks">${ticks}</div><div class="c-body">${st.level > 1 ? `${(st.level - 1) * 15}% faster than a new hire` : 'Fresh hire'}</div>
-        <div class="c-foot">${maxed ? '<span class="stamp-sm ok">Fully trained</span>' : `<button class="btn sm tag" data-act="train" data-id="${st.id}" ${eco.canAfford(cost) ? '' : 'disabled'}>Train · ${fmtMoney(cost)}</button>`}
+        <div class="c-foot">${maxed ? '<span class="stamp-sm ok">Fully trained</span>' : `<button class="btn sm tag" data-act="train" data-id="${st.id}" ${eco.canAfford(cost) ? '' : 'disabled'}>Train<span class="cost">${fmtMoney(cost)}</span></button>`}
         <button class="btn xs" data-act="fire" data-id="${st.id}">Let go</button></div></div>`;
     }).join('');
     return `<div class="section-title">Hiring</div><div class="grid">${roles}</div>
@@ -330,7 +330,7 @@ export class Tablet {
       const ticks = Array.from({ length: u.max }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('');
       return `<div class="card ${locked ? 'locked' : maxed ? 'owned' : ''}"><div class="c-head"><div class="c-thumb">${icon(UPGRADE_ICONS[u.id] || 'gear')}</div><div><div class="c-name">${esc(u.name)}</div><div class="c-sub">${esc(u.desc)}</div></div></div>
         <div class="ticks">${ticks}</div>
-        <div class="c-foot">${maxed ? '<span class="stamp-sm ok">Maxed</span>' : locked ? `<span class="stamp-sm">${icon('lock')} Level ${u.level}</span>` : `<button class="btn sm go" data-act="upgrade" data-u="${u.id}" ${eco.canAfford(cost) ? '' : 'disabled'}>Buy lv ${lvl + 1} · ${fmtMoney(cost)}</button>`}</div></div>`;
+        <div class="c-foot">${maxed ? '<span class="stamp-sm ok">Maxed</span>' : locked ? `<span class="stamp-sm">${icon('lock')} Level ${u.level}</span>` : `<button class="btn sm go" data-act="upgrade" data-u="${u.id}" ${eco.canAfford(cost) ? '' : 'disabled'}>Buy lv ${lvl + 1}<span class="cost">${fmtMoney(cost)}</span></button>`}</div></div>`;
     }).join('');
     return `<p class="info" style="margin-top:0">${eco.totalUpgrades()} upgrade levels bought so far.</p><div class="grid">${cards}</div>`;
   }
@@ -374,7 +374,7 @@ export class Tablet {
       const ticks = Array.from({ length: p.max }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('');
       return `<div class="card ${maxed ? 'owned' : ''}"><div class="c-head"><div class="c-thumb">${icon(PERK_ICONS[p.id] || 'star')}</div><div><div class="c-name">${esc(p.name)}</div><div class="c-sub">${esc(p.desc)}</div></div></div>
         <div class="ticks">${ticks}</div>
-        <div class="c-foot">${maxed ? '<span class="stamp-sm ok">Maxed</span>' : `<button class="btn sm plum" data-act="perk" data-p="${p.id}" ${pr.tokens >= cost ? '' : 'disabled'}>Buy · ${cost} token${cost === 1 ? '' : 's'}</button>`}</div></div>`;
+        <div class="c-foot">${maxed ? '<span class="stamp-sm ok">Maxed</span>' : `<button class="btn sm plum" data-act="perk" data-p="${p.id}" ${pr.tokens >= cost ? '' : 'disabled'}>Buy<span class="cost">${cost} tkn</span></button>`}</div></div>`;
     }).join('');
     return `<div class="card feature"><div class="c-head"><div class="c-thumb">${icon('globe')}</div><div><div class="c-name">Sell up, start a franchise</div>
       <div class="c-sub">you hold ${pr.tokens} token${pr.tokens === 1 ? '' : 's'} · ${pr.total} earned in total</div></div></div>
